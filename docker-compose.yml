@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: petconnect_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: petconnect_user
+      POSTGRES_PASSWORD: petconnect_password
+      POSTGRES_DB: petconnect_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: petconnect_backend
+    restart: always
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://petconnect_user:petconnect_password@db:5432/petconnect_db
+      - SECRET_KEY=sua_chave_secreta_super_segura_para_o_jwt_token_petconnect
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    container_name: petconnect_frontend
+    restart: always
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
